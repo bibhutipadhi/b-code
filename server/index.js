@@ -172,10 +172,15 @@ app.use((error, _req, res, _next) => {
   });
 });
 
-const distDir = path.resolve(__dirname, "../client/dist");
-app.use(express.static(distDir));
-app.get("*", (_req, res) => res.sendFile(path.join(distDir, "index.html")));
+const isDirectExecution = process.argv[1] &&
+  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectExecution) {
+  const distDir = path.resolve(__dirname, "../client/dist");
+  app.use(express.static(distDir));
+  app.get("*", (_req, res) => res.sendFile(path.join(distDir, "index.html")));
+  app.listen(port, () => {
+    console.log(`B CODE server listening on http://localhost:${port}`);
+  });
+}
 
-app.listen(port, () => {
-  console.log(`B CODE server listening on http://localhost:${port}`);
-});
+export default app;

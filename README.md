@@ -79,6 +79,14 @@ npm start
 
 The Express server serves `client/dist`. Set `GEMINI_API_KEY` in the hosting provider's secret environment. [`render.yaml`](./render.yaml) provides a Render web-service configuration. Configure `CLIENT_ORIGIN` only when serving the API cross-origin; same-origin production deployments do not need it.
 
+## Deploy with Netlify
+
+The Netlify configuration builds the Vite frontend as a static site and routes `/api/*` requests through an Express serverless function.
+
+1. Push the project to a Git provider and import the repository in Netlify. Netlify reads [`netlify.toml`](./netlify.toml) for the build, publish directory, function, and API rewrite.
+2. In the Netlify site environment settings, add `GEMINI_API_KEY` as a secret. Optionally set `GEMINI_MODEL`; do not add either variable to the client environment.
+3. Trigger a deploy. The site health endpoint is available at `/api/health`.
+
 ## API
 
 - `GET /api/health` — readiness and AI configuration status
