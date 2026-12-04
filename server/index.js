@@ -2,13 +2,11 @@ import "dotenv/config";
 import cors from "cors";
 import express from "express";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 
 const app = express();
 const port = Number(process.env.PORT) || 8787;
 const geminiKey = process.env.GEMINI_API_KEY?.trim();
 const geminiModel = process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite";
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const languages = new Set([
   "Python", "Java", "JavaScript", "TypeScript", "C", "C++", "C#", "PHP",
   "Ruby", "Go", "Rust", "Kotlin", "Swift", "Dart", "R", "SQL", "HTML",
@@ -172,10 +170,12 @@ app.use((error, _req, res, _next) => {
   });
 });
 
-const isDirectExecution = process.argv[1] &&
-  path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+const entryPoint = process.argv[1] ? path.resolve(process.argv[1]) : "";
+const isDirectExecution =
+  path.basename(entryPoint) === "index.js" &&
+  path.basename(path.dirname(entryPoint)) === "server";
 if (isDirectExecution) {
-  const distDir = path.resolve(__dirname, "../client/dist");
+  const distDir = path.resolve(path.dirname(entryPoint), "../client/dist");
   app.use(express.static(distDir));
   app.get("*", (_req, res) => res.sendFile(path.join(distDir, "index.html")));
   app.listen(port, () => {
