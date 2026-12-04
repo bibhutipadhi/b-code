@@ -2,12 +2,12 @@
 
 **Speak Human. Reply Coder. 😂**
 
-A messaging-first AI comedy translator. Send an everyday situation and get a funny, language-specific developer joke. Generated snippets are for entertainment and are never executed.
+A messaging-first AI translator. Human → Coder preserves the meaning of your English message and returns code only; Coder → Human explains code in your selected reply language. Generated snippets are never executed.
 
 ## Features
 
 - WhatsApp-inspired, responsive chat interface with light/dark mode and four chat themes
-- Human → Coder and Coder → Human translation
+- Meaning-preserving, code-only Human → Coder translation and Coder → Human explanations
 - Python, Java, JavaScript, TypeScript, C, C++, C#, PHP, Ruby, Go, Rust, Kotlin, Swift, Dart, R, SQL, HTML, CSS, Bash, PowerShell, and Assembly
 - Normal, Roast, Friendship, College, Relationship, and Office modes
 - English, Hinglish (Romanized Hindi + English), and Hindi replies
