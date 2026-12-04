@@ -2,12 +2,12 @@
 
 **Speak Human. Reply Coder. 😂**
 
-A messaging-first AI translator. Human → Coder translates the meaning of your English message into a minimal code snippet in the selected programming language. Coder → Human explains code in your selected reply language. Generated snippets are never executed.
+A messaging-first AI translator. Human → Coder wraps your exact text in complete source code for the selected programming language. Coder → Human explains code in your selected reply language. Generated snippets are never executed.
 
 ## Features
 
 - WhatsApp-inspired, responsive chat interface with light/dark mode and four chat themes
-- Meaning-preserving, code-only Human → Coder translation (without echoing the sentence) and Coder → Human explanations
+- Exact-text, code-only Human → Coder conversion for the selected language and AI-powered Coder → Human explanations
 - Python, Java, JavaScript, TypeScript, C, C++, C#, PHP, Ruby, Go, Rust, Kotlin, Swift, Dart, R, SQL, HTML, CSS, Bash, PowerShell, and Assembly
 - Normal, Roast, Friendship, College, Relationship, and Office modes
 - English, Hinglish (Romanized Hindi + English), and Hindi replies
@@ -15,7 +15,7 @@ A messaging-first AI translator. Human → Coder translates the meaning of your 
 - Conversation context, message editing and regeneration, favorites, search, sharing, and text export
 - Token-streamed Gemini replies with a live typing indicator
 - Device-local chat history by default; optional Supabase cloud backup
-- Gemini API key stays on the server; request validation and per-IP rate limits
+- Gemini API key stays on the server; request validation and per-IP rate limits. Exact-text Human → Coder conversion works without an API key.
 
 ## Local development
 

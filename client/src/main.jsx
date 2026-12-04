@@ -371,8 +371,8 @@ function App() {
   }
 
   async function sendMessage(overrideText) {
-    const text = (overrideText ?? draft).trim();
-    if (!text || busy || !activeChat) return;
+    const text = overrideText ?? draft;
+    if (!text.trim() || busy || !activeChat) return;
 
     const existingIndex = editingId
       ? activeChat.messages.findIndex(message => message.id === editingId)
@@ -592,7 +592,7 @@ function App() {
         <header className="chat-header">
           <button className="icon-btn mobile-menu" aria-label="Open chats" onClick={() => setSidebarOpen(true)}><Menu size={21} /></button>
           <div className="assistant-avatar"><Code2 size={20} /></div>
-          <div className="header-details"><strong>B CODE</strong><span className={`status-${aiStatus}`}><i /> {aiStatus === "online" ? "online · your coding bestie" : aiStatus === "not-configured" ? "AI setup needed" : aiStatus === "offline" ? "server unavailable" : "connecting..."}</span></div>
+          <div className="header-details"><strong>B CODE</strong><span className={`status-${settings.direction === "human-to-coder" ? "online" : aiStatus}`}><i /> {settings.direction === "human-to-coder" ? "text-to-code · ready" : aiStatus === "online" ? "online · your coding bestie" : aiStatus === "not-configured" ? "AI setup needed" : aiStatus === "offline" ? "server unavailable" : "connecting..."}</span></div>
           <div className="header-tools">
             <button className="icon-btn header-tool" aria-label="Theme and settings" onClick={() => setSettingsOpen(true)}>{settings.theme === "light" ? <Moon size={19} /> : <Sun size={19} />}</button>
             <button className="icon-btn header-tool" aria-label="Download chat" onClick={downloadChat}><Download size={19} /></button>
@@ -605,18 +605,14 @@ function App() {
           {!activeChat.messages.length && (
             <div className="welcome-message">
               <span className="welcome-mark"><Code2 size={27} /></span>
-              <h1>Speak human.<br /><span>Reply coder.</span> 😂</h1>
-              <p>{settings.replyLanguage === "Hinglish"
-                ? `Hey bro! Apni life situation bhejo, main usse ${settings.language} developer humor mein translate karunga.`
-                : settings.replyLanguage === "Hindi"
-                  ? `नमस्ते! अपनी रोज़मर्रा की बात भेजें, मैं उसे ${settings.language} के मज़ेदार डेवलपर जोक में बदल दूँगा।`
-                  : `Hey bro! Drop any life situation here and I’ll translate it into ${settings.language} developer humor.`}</p>
+              <h1>Your words.<br /><span>Now in code.</span></h1>
+              <p>Send any text and I’ll wrap it in {settings.language} source code.</p>
               <div className="starter-prompts">
-                {["Bro, I am broke.", "I’ll start studying tomorrow.", "She left me on read."].map(prompt => (
+                {["Hello, world!", "I am learning to code.", "The meeting starts at 9 AM."].map(prompt => (
                   <button key={prompt} onClick={() => sendMessage(prompt)} disabled={busy}>{prompt}<ArrowDownLeft size={14} /></button>
                 ))}
               </div>
-              <small>For laughs only · Code-shaped jokes are never executed</small>
+              <small>Original text is preserved · Generated code is never executed</small>
             </div>
           )}
           {activeChat.messages.map(message => (
@@ -666,8 +662,8 @@ function App() {
               value={draft}
               maxLength={500}
               rows={1}
-              placeholder="Message your coding bestie..."
-              aria-label="Message your coding bestie"
+              placeholder="Type text to convert into code..."
+              aria-label="Text to convert into code"
               onChange={event => setDraft(event.target.value)}
               onKeyDown={event => {
                 if (event.key === "Enter" && !event.shiftKey) {

@@ -18,6 +18,103 @@ const requestsByIp = new Map();
 const RATE_LIMIT = 12;
 const RATE_WINDOW_MS = 60_000;
 
+function quotedString(value, quote = '"', nullEscape = "\\0") {
+  const escaped = value
+    .replaceAll("\\", "\\\\")
+    .replaceAll(quote, `\\${quote}`)
+    .replaceAll("\n", "\\n")
+    .replaceAll("\r", "\\r")
+    .replaceAll("\t", "\\t")
+    .replaceAll("\b", "\\b")
+    .replaceAll("\f", "\\f")
+    .replaceAll("\0", nullEscape);
+  return `${quote}${escaped}${quote}`;
+}
+
+function swiftString(value) {
+  const escaped = [...value].map(character => {
+    const codePoint = character.codePointAt(0);
+    if (character === "\\") return "\\\\";
+    if (character === '"') return '\\"';
+    if (character === "\n") return "\\n";
+    if (character === "\r") return "\\r";
+    if (character === "\t") return "\\t";
+    if (codePoint < 0x20) return `\\u{${codePoint.toString(16)}}`;
+    return character;
+  }).join("");
+  return `"${escaped}"`;
+}
+
+function phpString(value) {
+  const escaped = value
+    .replaceAll("\\", "\\\\")
+    .replaceAll('"', '\\"')
+    .replaceAll("$", "\\$")
+    .replace(/[\u0000-\u001f]/g, character => {
+      if (character === "\0") return "\\0";
+      if (character === "\b") return "\\b";
+      if (character === "\f") return "\\f";
+      if (character === "\n") return "\\n";
+      if (character === "\r") return "\\r";
+      if (character === "\t") return "\\t";
+      return `\\x${character.codePointAt(0).toString(16).padStart(2, "0")}`;
+    });
+  return `"${escaped}"`;
+}
+
+function cByteString(value) {
+  return [...Buffer.from(value, "utf8")].map(byte => `\\${byte.toString(8).padStart(3, "0")}`).join("");
+}
+
+function htmlText(value) {
+  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+}
+
+function bashString(value) {
+  return `'${value.replaceAll("'", `'"'"'`)}'`;
+}
+
+function codeForMessage(language, sentence) {
+  const text = quotedString(sentence);
+  const cText = cByteString(sentence);
+  switch (language) {
+    case "Python": return `message = ${text}\nprint(message)`;
+    case "Java": return `public class Launch {\n    public static void main(String[] args) {\n        System.out.println(${text});\n    }\n}`;
+    case "JavaScript": return `const message = ${text};\nconsole.log(message);`;
+    case "TypeScript": return `const message: string = ${text};\nconsole.log(message);`;
+    case "C": return `#include <stdio.h>\n\nint main(void) {\n    const char message[] = "${cText}";\n    fwrite(message, 1, sizeof(message) - 1, stdout);\n    putchar('\\n');\n    return 0;\n}`;
+    case "C++": return `#include <iostream>\n\nint main() {\n    const char message[] = "${cText}";\n    std::cout.write(message, sizeof(message) - 1);\n    std::cout << '\\n';\n    return 0;\n}`;
+    case "C#": return `using System;\n\npublic class Program {\n    public static void Main() {\n        Console.WriteLine(${text});\n    }\n}`;
+    case "PHP": return `<?php\necho ${phpString(sentence)};`;
+    case "Ruby": return `message = ${text}\nputs message`;
+    case "Go": return `package main\n\nimport "fmt"\n\nfunc main() {\n    message := ${quotedString(sentence, '"', "\\x00")}\n    fmt.Println(message)\n}`;
+    case "Rust": return `fn main() {\n    let message = ${text.replaceAll("\\b", "\\u{8}").replaceAll("\\f", "\\u{c}")};\n    println!("{}", message);\n}`;
+    case "Kotlin": return `fun main() {\n    val message = ${text.replaceAll("\\f", "\\u000C").replaceAll("\\0", "\\u0000")}\n    println(message)\n}`;
+    case "Swift": return `let message = ${swiftString(sentence)}\nprint(message)`;
+    case "Dart": return `import 'dart:io';\n\nvoid main() {\n  stdout.write(${quotedString(sentence, "'", "\\u0000").replaceAll("$", "\\$")});\n}`;
+    case "R": return `message <- ${text}\ncat(message, "\\n", sep = "")`;
+    case "SQL": return `SELECT ${quotedString(sentence, "'")} AS message;`;
+    case "HTML": return `<pre>${htmlText(sentence)}</pre>`;
+    case "CSS": {
+      const cssText = sentence.replaceAll("\\", "\\\\").replaceAll('"', '\\"')
+        .replace(/\r\n|\r|\n/g, "\\A ").replaceAll("\0", "\\FFFD ");
+      return `body::before {\n  content: "${cssText}";\n  white-space: pre-wrap;\n}`;
+    }
+    case "Bash": {
+      const escapedBytes = [...Buffer.from(sentence, "utf8")]
+        .map(byte => `\\${byte.toString(8).padStart(3, "0")}`).join("");
+      return `printf '%b\\n' ${bashString(escapedBytes)}`;
+    }
+    case "PowerShell": return `$message = '${sentence.replaceAll("'", "''")}'\nWrite-Output $message`;
+    case "Assembly": {
+      const bytes = [...Buffer.from(sentence, "utf8")].join(", ");
+      return `section .data\n    message: db ${bytes}\n    message_len equ $ - message\n\nsection .text\nglobal _start\n_start:\n    mov rax, 1\n    mov rdi, 1\n    mov rsi, message\n    mov rdx, message_len\n    syscall\n    mov rax, 60\n    xor rdi, rdi\n    syscall`;
+    }
+    default: throw new Error("Unsupported programming language");
+  }
+}
+
 app.disable("x-powered-by");
 app.use(cors({ origin: process.env.CLIENT_ORIGIN || false }));
 app.use(express.json({ limit: "20kb" }));
@@ -134,8 +231,8 @@ app.post("/api/translate", async (req, res, next) => {
       return res.status(429).json({ error: "You’re sending messages too quickly. Please wait a moment." });
     }
 
-    const sentence = typeof req.body?.sentence === "string" ? req.body.sentence.trim() : "";
-    if (!sentence) return res.status(400).json({ error: "Please enter a sentence." });
+    const sentence = typeof req.body?.sentence === "string" ? req.body.sentence : "";
+    if (!sentence.trim()) return res.status(400).json({ error: "Please enter a sentence." });
     if (sentence.length > 500) return res.status(400).json({ error: "Sentence must be 500 characters or fewer." });
     const language = req.body?.language || "Python";
     const replyLanguage = req.body?.replyLanguage || "English";
@@ -162,6 +259,21 @@ app.post("/api/translate", async (req, res, next) => {
       }
     }
     requestsByIp.set(ip, [...recent, now]);
+    if (direction === "human-to-coder") {
+      const result = {
+        intro: "",
+        code: codeForMessage(language, sentence),
+        punchline: ""
+      };
+      res.status(200).set({
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no"
+      });
+      res.write(`data: ${JSON.stringify({ type: "complete", result })}\n\n`);
+      return res.end();
+    }
     if (!geminiKey) {
       return res.status(503).json({ error: "AI is not configured yet. Add GEMINI_API_KEY to the server environment." });
     }
