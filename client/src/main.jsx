@@ -592,7 +592,7 @@ function App() {
         <header className="chat-header">
           <button className="icon-btn mobile-menu" aria-label="Open chats" onClick={() => setSidebarOpen(true)}><Menu size={21} /></button>
           <div className="assistant-avatar"><Code2 size={20} /></div>
-          <div className="header-details"><strong>B CODE</strong><span className={`status-${settings.direction === "human-to-coder" ? "online" : aiStatus}`}><i /> {settings.direction === "human-to-coder" ? "text-to-code · ready" : aiStatus === "online" ? "online · your coding bestie" : aiStatus === "not-configured" ? "AI setup needed" : aiStatus === "offline" ? "server unavailable" : "connecting..."}</span></div>
+          <div className="header-details"><strong>B CODE</strong><span className={`status-${aiStatus}`}><i /> {aiStatus === "online" ? "online · AI code converter" : aiStatus === "not-configured" ? "AI setup needed" : aiStatus === "offline" ? "server unavailable" : "connecting..."}</span></div>
           <div className="header-tools">
             <button className="icon-btn header-tool" aria-label="Theme and settings" onClick={() => setSettingsOpen(true)}>{settings.theme === "light" ? <Moon size={19} /> : <Sun size={19} />}</button>
             <button className="icon-btn header-tool" aria-label="Download chat" onClick={downloadChat}><Download size={19} /></button>
@@ -606,13 +606,13 @@ function App() {
             <div className="welcome-message">
               <span className="welcome-mark"><Code2 size={27} /></span>
               <h1>Your words.<br /><span>Now in code.</span></h1>
-              <p>Send any text and I’ll wrap it in {settings.language} source code.</p>
+              <p>Describe what you want to build and I’ll write it in {settings.language}.</p>
               <div className="starter-prompts">
-                {["Hello, world!", "I am learning to code.", "The meeting starts at 9 AM."].map(prompt => (
+                {["I am 19 years old.", "I love programming.", "Repeat hello five times."].map(prompt => (
                   <button key={prompt} onClick={() => sendMessage(prompt)} disabled={busy}>{prompt}<ArrowDownLeft size={14} /></button>
                 ))}
               </div>
-              <small>Original text is preserved · Generated code is never executed</small>
+              <small>AI-generated code · review before use · never executed here</small>
             </div>
           )}
           {activeChat.messages.map(message => (
@@ -662,8 +662,8 @@ function App() {
               value={draft}
               maxLength={500}
               rows={1}
-              placeholder="Type text to convert into code..."
-              aria-label="Text to convert into code"
+              placeholder="Describe what you want the code to do..."
+              aria-label="Describe what you want the code to do"
               onChange={event => setDraft(event.target.value)}
               onKeyDown={event => {
                 if (event.key === "Enter" && !event.shiftKey) {
